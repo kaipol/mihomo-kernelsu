@@ -1,4 +1,4 @@
-# Mihomo FlClash WebUI · v1.2.15
+# Mihomo FlClash WebUI · v1.2.18
 
 Android arm64-v8a 的 **KernelSU / Magisk 模块**（ID `mihomo_flclash_webui`），FlClash 风格本机 WebUI，内置 Mihomo v1.19.35。模块不安装 APK，不启动常驻 Java 或 QuickJS 服务；通过原生 gVisor TUN 与 UID 策略路由接管名单应用流量。
 
@@ -8,7 +8,7 @@ Android arm64-v8a 的 **KernelSU / Magisk 模块**（ID `mihomo_flclash_webui`�
 
 | 能力 | 说明 |
 |---|---|
-| **TUN 透明接管** | 唯一捕获路径为 Mihomo native TUN `mfw-tun`，`stack: gvisor` 在用户态处理 TCP/UDP；支持 `only` / `bypass` 应用名单、IPv4/IPv6、UID MARK + pref 100 / table 100；不叠加 TPROXY 或 DNS NAT |
+| **TUN 透明接管** | 唯一捕获路径为 Mihomo native TUN `mfw-tun`，`stack: gvisor` 在用户态处理 TCP/UDP；`only` / `bypass` 名单通过 IPv4/IPv6、UID `uidrange` 策略规则在初始路由阶段进入 table 100（兼容 Android 自带 iproute2，不依赖 `ipproto`），直连网段经 `throw` 走系统路由；同时保留 mangle UID MARK 规则，不叠加 TPROXY 或 DNS NAT |
 | **仪表盘** | 实时上下行速度曲线、出站模式（Rule / Global / Direct）、当前规则出站 IP 与属地、内网 IP、设备/内核流量统计 |
 | **代理** | 策略组标签 + 两列节点卡；Selector / URLTest / Fallback 支持手动指定并回读实际出口；单节点和整组测速；测速目标可选预设或自定义 HTTPS；按“订阅 + 节点 + URL”持久缓存延迟 |
 | **配置与订阅** | 在线订阅名称留空时自动读取远程标题（含 `Content-Disposition` / RFC 5987 / 百分号编码中文）；Android 系统文件选择器导入本地 `.yaml/.yml`；编辑、立即更新、自动更新周期、流量额度与到期显示；失败不覆盖旧缓存 |
@@ -20,7 +20,7 @@ Android arm64-v8a 的 **KernelSU / Magisk 模块**（ID `mihomo_flclash_webui`�
 ## 安装与首次使用
 
 1. 先备份现有配置，停用其他透明代理模块、VPN 和占用相同端口的程序。确认系统存在 `/dev/net/tun`，并支持 `iptables` / `ip6tables` 的 mangle、MARK、owner、策略路由和双栈地址族查询；GKI/OEM 本身不保证这些组件组合可用。
-2. 在 KernelSU 或 Magisk 管理器中安装 `dist/mihomo-flclash-webui-v1.2.15-arm64-v8a.zip`，不要解压、套文件夹或从 Recovery 刷写。重启手机。覆盖升级**不要先卸载**，订阅、密钥、脚本、分流名单和基本设置会保留。
+2. 在 KernelSU 或 Magisk 管理器中安装 `dist/mihomo-flclash-webui-v1.2.18-arm64-v8a.zip`，不要解压、套文件夹或从 Recovery 刷写。重启手机。覆盖升级**不要先卸载**，订阅、密钥、脚本、分流名单和基本设置会保留。
 3. 点击模块 **操作**，查看运行状态、面板地址和本机生成的 32 位十六进制密钥。仅在自己的手机输入密钥，不要分享操作截图。没有操作按钮时，可在授权的本机 Root 终端运行 `sh /data/adb/modules/mihomo_flclash_webui/action.sh`。
 4. 用手机浏览器打开 **http://127.0.0.1:9090/ui/**；内核停止但管理服务仍在时，用 **http://127.0.0.1:9091/** 启动内核。不要使用其他主机名或把端口转发到局域网。
 5. 「配置 → 添加订阅」填写 HTTPS 订阅链接（名称可留空自动识别）；也可切换“本地文件”，点“浏览本地 YAML 文件”打开 Android 系统文件选择器选择 `.yaml/.yml`，旧的 Download 目录绝对路径仍兼容。系统先下载/读取订阅、执行覆写并校验 YAML 与 Mihomo 配置，成功后才添加；失败不新增、不覆盖原有缓存。点击 **激活** 应用配置；无激活项时只运行 DIRECT 配置，不接管手机流量。
@@ -49,11 +49,11 @@ Android arm64-v8a 的 **KernelSU / Magisk 模块**（ID `mihomo_flclash_webui`�
 安装目录 `M=/data/adb/modules/mihomo_flclash_webui`。`service.sh` 等待系统启动完成；`script/runtime.sh` 初始化 `$M/data`，启动 BusyBox httpd 与 Mihomo 核心。Mihomo 工作目录为 `$M/data`，仅把 `$M/ui` 追加到 `SAFE_PATHS`，不关闭安全路径检查。一个休眠等待的 shell 负责核心退出时撤销接管，不循环拉起崩溃进程；另有休眠式维护任务处理定期更新与统计，不持有唤醒锁，无常驻 JS 引擎。
 
 - **配置转换隔离**：`script/runner.js` 与随包 js-yaml 在独立 QuickJS 进程中解析 YAML；由 BusyBox `chpst` 切到只含静态 qjs、runner 与解析库的目录及 UID/GID 9999，使用预打开文件输入输出，时间上限 12 秒、JS 内存上限 128 MiB。隔离失败不会回退到 Root 直接执行覆写脚本。隔离不是安装不可信代码的保证。
-- **订阅兼容层**：只从订阅接收节点与节点提供器，保留覆写脚本的 DNS、分组与规则；运行时过滤显式回环节点、Windows `.exe` 进程规则及组内对应引用，改正 Loyalsoldier `.txt` 的 YAML 格式，移除 provider 自定义缓存路径。源脚本里的 Windows 注释和 Reqable 定义不影响 Android 生成结果；动态下载的规则集内容不经过该过滤层。
+- **订阅兼容层**：只从订阅接收节点与节点提供器，保留覆写脚本的 DNS、分组与规则；运行时过滤显式回环节点、Windows `.exe` 进程规则及组内对应引用，改正 Loyalsoldier `.txt` 的 YAML 格式，移除 provider 自定义缓存路径。Windows 专用规则会被过滤；动态下载的规则集内容不经过该过滤层。
 - **配置提交与回滚**：`script/manager.js` 生成候选 YAML，经 `runtime verify`（`mihomo -t`）通过后才原子提交缓存、索引、脚本和 `data/active_config.yaml`；通过 `PUT /configs?force=true` 和 `{}` 让核心读取启动时指定的文件。内核拒绝时回退，未完成事务在开机恢复；接管失败保留可管理配置并提示。内核更新先校验摘要再解压，失败可删除 `data/mihomo` 回到随包核心。
 - **控制端口保护**：生成 `external-controller: 0.0.0.0:9090` 与 `external-ui`，用随机密钥与双栈 INPUT `MFW_GUARD` 限制访问；无法建立防护时不启动 9090。备用管理服务仅监听 `127.0.0.1:9091`。不要清空系统防火墙；第三方删除该链可能让 9090 对外可达。面板密钥只存当前浏览器会话，本地持久化文件受 Root 权限保护但不加密。
-- **TUN-only 接管**：`allow-lan: false`、`mixed-port: 7890`；唯一透明捕获路径为 native TUN `mfw-tun`，`stack: gvisor`、`auto-route: false`、`auto-redirect: false`、`dns-mode: disabled`，启用 `dns-hijack: ['any:53', 'tcp://any:53']`。模块只对本机 OUTPUT 中由 UID 策略选中的 TCP/UDP 包设置 fwmark `0x80000000/0x80000000`（保留其他 fwmark 位），经 pref 100、table 100 默认路由送入 TUN；不安装 TPROXY listener、PREROUTING 投递或 DNS NAT。
-- **名单与排除**：跳过 UID 0（含核心）、回环、组播与私网段（`10/8`、`172.16/12`、`192.168/16`、`100.64/10`、`127/8`、`fc00::/7`、`fe80::/10`）；`only` 只标记名单 UID，`bypass` 先让名单 UID 返回再标记其余。`nju.edu.cn` 由脚本直连。只处理本机流量，不接管热点转发，也不是断网保护器。遇到 table 100 / pref 100 被占用或遗留未知链时拒绝覆盖；TUN 策略对象按本次 boot_id 记录所有权，支持回滚清理。
+- **TUN-only 接管**：`allow-lan: false`、`mixed-port: 7890`；唯一透明捕获路径为 native TUN `mfw-tun`，`stack: gvisor`、`auto-route: false`、`auto-redirect: false`、`dns-mode: disabled`，启用 `dns-hijack: ['any:53', 'tcp://any:53']`。模块安装 pref 100、table 100 的按 UID 策略规则（`uidrange`，适配 Android 自带 iproute2-ss171113 不支持 `ipproto` 选择器的情况），让名单 UID 的 IPv4/IPv6 流量在初始路由查找阶段即选择 `mfw-tun`，与 Android VpnService 应用流量进入 tun 的时机一致；这避免 OEM `fw_OUTPUT` 中带 `-o wlan+` 的按 UID 过滤在 mangle 重路由前抢先匹配。原有的 OUTPUT UID MARK `0x80000000/0x80000000`（保留安卓 fwmark 其他位）与 fwmark 规则继续保留。table 100 为私网、回环、组播等直连网段添加 `throw` 路由，跳过 TUN 表后继续匹配 Android 原生策略路由；不安装 TPROXY listener、PREROUTING 投递或 DNS NAT。
+- **名单与排除**：跳过 UID 0（含核心）、回环、组播与私网段（`10/8`、`172.16/12`、`192.168/16`、`100.64/10`、`127/8`、`fc00::/7`、`fe80::/10`，经 table 100 `throw` 路由保留直连）；`only` 只为名单 UID 生成策略规则并标记，`bypass` 排除名单 UID 后覆盖其余 UID；规则按 UID 生效，Mihomo gVisor 处理 TCP/UDP。默认脚本仅包含通用 DNS、规则集与直连网段，不含个人或特定校园/企业规则。只处理本机流量，不接管热点转发，也不是断网保护器。遇到 table 100 / pref 100 被占用或遗留未知链时拒绝覆盖；TUN 策略对象（链、UID 规则、fwmark 规则、路由）按本次 boot_id 记录所有权，支持回滚清理。
 - **DNS 与分流**：Mihomo DNS 监听 `127.0.0.1:1053`，TUN 入站劫持 UDP/TCP 53；Private DNS（853）和 DoH/DoQ（通常 443）不属于 53 端口拦截范围。在线订阅下载优先用随包 curl 默认解析器直连，失败后尝试固定 DNS 直连及本机混合端口（默认 `127.0.0.1:7890`）代理；仅内网可解析的订阅建议导入本地文件，HTTP 链接不加密，建议使用 HTTPS。
 - **与 FlClash 共存说明**：FlClash 的 Android VpnService 与本模块 native TUN 是两套接管路径，不能同时启用；请在两者中只启用一个。`script/tproxy.sh` 仅保留管理端口 guard、应用清单与旧 TPROXY 规则清理，`enable` 已被禁用。
 - **架构参考**：[FlClash Android VpnService](https://github.com/concord-net/FlClash/blob/main/android/service/src/main/java/com/follow/clash/service/VpnService.kt)、[Mihomo TUN DNS hijack 文档](https://wiki.metacubex.one/config/inbound/tun/)。
@@ -111,7 +111,7 @@ bash build.sh
 
 `tools/android/MfwAppMetadata.java` 只依赖 Android framework，使用 `app_process` 的系统上下文调用 PackageManager；构建脚本不下载依赖，目标系统对隐藏跨用户上下文 API 的访问尚未验证。
 
-输出 `dist/mihomo-flclash-webui-v1.2.15-arm64-v8a.zip` 和 `.zip.sha256`。构建只收录白名单文件，不带 `data/key`、订阅缓存、日志、临时文件、主机验证器或构建工具。`script/override.js` 会收录，请勿在其中硬编码秘密。`tools/inputs.sha256` 固定落盘依赖摘要，`tools/fetch.py` 固定原始下载摘要；缺少依赖时用 `bash build.sh --fetch`。若修改 Java helper，先重建 `bin/appmeta.dex`，校验不通过不要跳过。
+输出 `dist/mihomo-flclash-webui-v1.2.18-arm64-v8a.zip` 和 `.zip.sha256`。构建只收录白名单文件，不带 `data/key`、订阅缓存、日志、临时文件、主机验证器或构建工具。`script/override.js` 为通用默认模板；覆盖升级会保留用户已有脚本，请勿在仓库或默认模板中写入个人规则、密钥或私有订阅。`tools/inputs.sha256` 固定落盘依赖摘要，`tools/fetch.py` 固定原始下载摘要；缺少依赖时用 `bash build.sh --fetch`。若修改 Java helper，先重建 `bin/appmeta.dex`，校验不通过不要跳过。
 
 | 依赖 | 下载与放置 |
 |---|---|
@@ -132,14 +132,17 @@ bash build.sh
 - `python -I tools/flock-smoke.py`：BusyBox 文件锁模拟器排他锁、非阻塞竞争、退出码与释放。
 - `python -I tools/fd-lock-smoke.py`：关闭正确锁 FD，保留脚本与同后缀诱饵 FD。
 - `python -I tools/boot-smoke.py /absolute/path/to/qjs`：临时目录检查开机入口、管理锁忙、初始化失败、补启动、重复触发及经路径锁运行的真实 CGI 认证请求；网络规则由 mock 命令替代，不修改主机路由。
-- `python -I tools/tproxy-mark-smoke.py`：静态检查 TUN policy、gVisor stack、旧规则拒绝启用与迁移门禁。
+- `python -I tools/tproxy-mark-smoke.py`：静态检查 TUN policy、UID 优先策略规则与直连 `throw` 路由、gVisor stack、旧规则拒绝启用与迁移门禁。
 - `python -I tools/route-smoke.py`：本机回环代理选择/回读、URLTest、持久测速缓存、菜单对底部导航与 FAB 的避让。
 - `python -I tools/line-ending-smoke.py`：安装器行尾归一化与执行权限恢复。
 
-真机仍需检查：SELinux 下 CGI 与 chroot、真实订阅和远程规则集、TCP/UDP 与双栈路由、校园网直连、绕过名单、反复切换开关、断开连接及卸载回收。v1.2.13 已在 PJX110 验证 gVisor TUN 下 Vivaldi 直连百度与代理 Google/Cloudflare DoH 会话均进入 Mihomo 并收到数据；v1.2.15 的文件选择器与菜单改动尚未在手机安装实测。
+真机仍需检查：SELinux 下 CGI 与 chroot、真实订阅和远程规则集、TCP/UDP 与双栈路由、局域网直连、绕过名单、反复切换开关、断开连接及卸载回收。v1.2.13 已在 Android 16 真机验证 gVisor TUN 下 Vivaldi 直连百度与代理 Google/Cloudflare DoH 会话均进入 Mihomo 并收到数据；v1.2.15 已在真机安装并读取到 v1.2.15/10215 状态；v1.2.17 已在 Android 16 真机实测：Gmail 刷新出当天邮件、Google 账号管理页正常加载，UID 10242 探测不再触发 OEM `fw_OUTPUT` 拒绝且 `mfw-tun` 接收计数增加；v1.2.16 因 `ipproto` 不兼容未能启用，已由 v1.2.17 修复。
 
 ## 更新日志
 
+- **v1.2.18**：清理公开仓库中的个人环境配置：默认 `script/override.js` 移除校园网、个人域名/应用、远程桌面与本地代理定义，改为通用 DNS/规则集/直连网段模板；README 移除个人环境说明与具体设备型号；仓库仅保留当前发布构建产物。
+- **v1.2.17**：修复 Android `iproute2-ss171113` 不支持 `ipproto` 导致 UID 策略规则安装失败并回滚的问题；UID 规则仅使用 `uidrange`，名单 UID 的 IPv4/IPv6 流量在初始路由阶段进入 `mfw-tun`，直连网段仍经 `throw` 走系统路由。已在 Android 16 真机实测 Gmail 收到当天邮件、Google 账号管理页可正常加载，UID 10242 探测不再触发 OEM `fw_OUTPUT` 拒绝。
+- **v1.2.16**：引入按 UID 的 pref 100 / table 100 初始路由策略与直连网段 `throw` 路由，避免 OEM `fw_OUTPUT` 中 `-o wlan+` 的按 UID 过滤在 TUN 重路由前抢先拦截名单应用；本版在 Android 16 真机因 `ipproto` 兼容性问题未能启用，由 v1.2.17 修复。
 - **v1.2.15**：支持 Android 系统文件选择器导入本地 `.yaml/.yml`（认证上传、模块私有缓存、8 MiB 限制、同名可替换）；在线订阅名称留空时自动读取远程 Profile 标题或 `Content-Disposition`（含 RFC 5987 与百分号编码中文）；测速延迟按订阅、节点、URL 持久缓存；订阅菜单改为挂到 `body` 的固定定位层，避开底部导航与“添加订阅”按钮。
 - **v1.2.14**：补充测速延迟持久缓存与订阅菜单避让初版。
 - **v1.2.13**：TUN `stack` 从 `mixed` 改为 `gvisor`，避开 Android system TCP NAT/listener 路径导致名单应用 TCP 超时；真机确认 Vivaldi 直连与代理连接恢复；仍为 TUN-only。

@@ -2,7 +2,7 @@
 umask 077
 M=/data/adb/modules/mihomo_flclash_webui
 D=$M/data
-printf '%s\n' 'Mihomo FlClash WebUI · v1.2.15'
+printf '%s\n' 'Mihomo FlClash WebUI · v1.2.18'
 if [ ! -f "$M/service.sh" ]; then
     printf '未找到 %s/service.sh，安装后请先重启手机。\n' "$M"
     exit 1

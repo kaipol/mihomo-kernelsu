@@ -49,7 +49,7 @@ done
 "$MODPATH/bin/qjs" --std -e 'if (typeof os.exec !== "function") std.exit(1)' || abort 'QuickJS 缺少 os.exec'
 "$MODPATH/bin/curl" -q --version >/dev/null || abort 'curl 与此系统不兼容'
 "$MODPATH/bin/mihomo" -v >/dev/null || abort 'Mihomo 与此系统不兼容'
-printf '%s\n' 'v1.2.15 本地文件选择器与远程订阅命名。' >"$MODPATH/data/install.log" || abort '模块数据目录不可写'
+printf '%s\n' 'v1.2.18 通用默认模板与 TUN UID 策略路由修复。' >"$MODPATH/data/install.log" || abort '模块数据目录不可写'
 ui_print '- 重启后点「操作」检查启动；缺少服务时会补启动并显示诊断。'
 ui_print '- 本机面板 http://127.0.0.1:9090/ui/ ，管理密钥切勿分享。'
 ui_print '- 首次激活有效订阅前不接管流量。请勿与其他全局 VPN/代理模块同时启用。'

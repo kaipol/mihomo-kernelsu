@@ -60,6 +60,38 @@ has_rule() {
 has_route() {
     route route show table "$TABLE" 2>/dev/null | "$BB" grep -Eq "^(default|0[.]0[.]0[.]0/0|::/0) dev $TUN_DEV([[:space:]]|$)"
 }
+has_uid_rule() {
+    route rule show | "$BB" grep -Eiq "^[[:space:]]*$PREF:.*from all[[:space:]]+uidrange[[:space:]]+[0-9]+-[0-9]+[[:space:]]+lookup[[:space:]]+$TABLE([[:space:]]|$)"
+}
+uid_ranges() {
+    # Emit exact policy-rule ranges from the validated UID list. Android's
+    # iproute2-ss171113 supports uidrange but not the ipproto selector.
+    "$BB" sort -nu "$D/uids.next" | "$BB" awk -v mode="$mode" '
+        function emit(a, b) {
+            if (a <= b) printf "%d %d\n", a, b
+        }
+        {
+            u = $1 + 0
+            if (mode == "only") {
+                if (!have) { start = u; end = u; have = 1 }
+                else if (end < 2147483647 && u == end + 1) end = u
+                else { emit(start, end); start = u; end = u }
+            } else {
+                if (!have) { cur = 1; have = 1 }
+                if (u > cur) emit(cur, u - 1)
+                if (u >= cur) cur = u + 1
+            }
+        }
+        END {
+            if (mode == "only") {
+                if (have) emit(start, end)
+            } else if (!have) {
+                emit(1, 2147483647)
+            } else if (cur <= 2147483647) {
+                emit(cur, 2147483647)
+            }
+        }'
+}
 legacy_cleanup() {
     for marker in "$D/fw.4" "$D/fw.6" "$D/dns.4"; do
         if owned "$marker"; then /system/bin/sh "$HELPER" disable; return $?; fi
@@ -79,16 +111,33 @@ remove_one() {
         xt -S >/dev/null 2>&1 || failed=1
         if [ "$failed" -eq 0 ]; then rm -f "$OWN" || failed=1; fi
     fi
+    if owned "$OWN.uid"; then
+        if [ -f "$OWN.uidrules" ]; then
+            while read -r uid_start uid_end; do
+                [ -n "$uid_start" ] || continue
+                route rule del pref "$PREF" uidrange "$uid_start-$uid_end" lookup "$TABLE" >/dev/null 2>&1 || :
+            done <"$OWN.uidrules"
+        fi
+        if route rule show >/dev/null 2>&1 && ! has_uid_rule; then
+            rm -f "$OWN.uid" "$OWN.uidrules" || failed=1
+        else failed=1; fi
+    fi
     if owned "$OWN.rule"; then
         if route rule show >/dev/null 2>&1 && { ! has_rule || route rule del pref "$PREF" fwmark "$MARK" lookup "$TABLE"; }; then
             rm -f "$OWN.rule" || failed=1
         else failed=1; fi
     fi
     if owned "$OWN.route"; then
-        # Closing the last TUN fd also removes routes referencing the interface.
-        if ! has_route || route route del default dev "$TUN_DEV" table "$TABLE"; then
-            rm -f "$OWN.route" || failed=1
-        else failed=1; fi
+        for net in $SKIP; do
+            route route del throw "$net" table "$TABLE" >/dev/null 2>&1 || :
+        done
+        if has_route && ! route route del default dev "$TUN_DEV" table "$TABLE"; then
+            failed=1
+        else
+            table_left=$(route route show table "$TABLE" 2>/dev/null) || table_left=''
+            if [ -n "$table_left" ]; then failed=1
+            elif ! rm -f "$OWN.route"; then failed=1; fi
+        fi
     fi
     return "$failed"
 }
@@ -99,8 +148,9 @@ clear_both() {
     return "$clear_rc"
 }
 active_one() {
-    owned "$OWN" && owned "$OWN.route" && owned "$OWN.rule" &&
-    xt -C OUTPUT -j MFW_TUN >/dev/null 2>&1 && has_rule && has_route
+    owned "$OWN" && owned "$OWN.route" && owned "$OWN.rule" && owned "$OWN.uid" &&
+    xt -C OUTPUT -j MFW_TUN >/dev/null 2>&1 && has_rule && has_route &&
+    { [ ! -s "$OWN.uidrules" ] || has_uid_rule; }
 }
 preflight_one() {
     rules=$(route rule show) || return 1
@@ -144,8 +194,17 @@ install_one() {
     fi
     route route add default dev "$TUN_DEV" table "$TABLE" || return 1
     printf '%s\n' "$BOOT" >"$OWN.route" || { route route del default dev "$TUN_DEV" table "$TABLE"; return 1; }
+    for net in $SKIP; do
+        route route add throw "$net" table "$TABLE" || return 1
+    done
     route rule add pref "$PREF" fwmark "$MARK" lookup "$TABLE" || return 1
     printf '%s\n' "$BOOT" >"$OWN.rule" || { route rule del pref "$PREF" fwmark "$MARK" lookup "$TABLE"; return 1; }
+    if ! uid_ranges >"$OWN.uidrules"; then rm -f "$OWN.uidrules"; return 1; fi
+    printf '%s\n' "$BOOT" >"$OWN.uid" || { rm -f "$OWN.uidrules"; return 1; }
+    while read -r uid_start uid_end; do
+        [ -n "$uid_start" ] || continue
+        route rule add pref "$PREF" uidrange "$uid_start-$uid_end" lookup "$TABLE" || return 1
+    done <"$OWN.uidrules" || return 1
     xt -A OUTPUT -j MFW_TUN && active_one
 }
 case ${1:-} in

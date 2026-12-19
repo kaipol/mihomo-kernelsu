@@ -503,7 +503,7 @@ case ${1:-} in
         exec "$C" -q --silent --show-error --fail --location --max-redirs 3 \
             --proto '=https' --proto-redir '=https' --proxy "http://127.0.0.1:$port" --noproxy '' \
             --connect-timeout 8 --max-time 16 --max-filesize 4194304 --globoff \
-            --user-agent 'mihomo-flclash-webui/1.2.15' \
+            --user-agent 'mihomo-flclash-webui/1.2.18' \
             --header 'Accept: application/vnd.github+json' \
             --output "$D/core-release.json" "$release_url" ;;
     core-download|core-download-mirror)
@@ -513,7 +513,7 @@ case ${1:-} in
         exec "$C" -q --silent --show-error --fail --location --max-redirs 4 \
             --proto '=https' --proto-redir '=https' --proxy "http://127.0.0.1:$port" --noproxy '' \
             --connect-timeout 8 --max-time 120 --max-filesize 67108864 --globoff \
-            --user-agent 'mihomo-flclash-webui/1.2.15' \
+            --user-agent 'mihomo-flclash-webui/1.2.18' \
             --output "$D/core-update.gz" --config "$D/core-update.curl" ;;
     core-sha256)
         "$B" sha256sum "$D/core-update.gz" | "$B" awk '{print $1}' ;;
@@ -548,13 +548,13 @@ case ${1:-} in
         exec "$C" -q --silent --show-error --fail --location --max-redirs 3 \
             --proto '=https' --proto-redir '=https' --noproxy '*' \
             --connect-timeout 10 --max-time 120 --max-filesize 25165824 --globoff \
-            --user-agent 'mihomo-flclash-webui/1.2.15' --config "$D/webdav.curl" \
+            --user-agent 'mihomo-flclash-webui/1.2.18' --config "$D/webdav.curl" \
             --upload-file "$D/webdav.payload" ;;
     webdav-get)
         exec "$C" -q --silent --show-error --fail --location --max-redirs 3 \
             --proto '=https' --proto-redir '=https' --noproxy '*' \
             --connect-timeout 10 --max-time 120 --max-filesize 25165824 --globoff \
-            --user-agent 'mihomo-flclash-webui/1.2.15' --config "$D/webdav.curl" \
+            --user-agent 'mihomo-flclash-webui/1.2.18' --config "$D/webdav.curl" \
             --output "$D/webdav.result" ;;
     *) exit 2 ;;
 esac

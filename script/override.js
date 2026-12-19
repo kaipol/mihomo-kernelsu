@@ -1,7 +1,7 @@
 // Define main function (script entry)
 // Clash Verge Rev 全局扩展脚本（兼容新版 Mihomo / CVR Service）
 // 修复旧模板中与新版 Windows Service runtime bundle / Mihomo provider 相关的问题。
-// 已适配：南京大学苏州校区校园网 + Windows 原生远程桌面 (RDP 3389) + TUN 防冲突。
+// 通用默认覆写模板：提供 DNS、规则集、策略组与 TUN 直连网段配置。
 
 const addConfig = (name, usage, config, filename) => {
     const matcher = name instanceof RegExp ? name : new RegExp(String(name));
@@ -312,15 +312,15 @@ const sanitizeProviderPaths = (config) => {
 
 
 /**
- * 修补 TUN 模式配置，避免劫持校园网直连与 RDP 回程流量。
+ * 修补 TUN 模式配置，为常见私网与直连网段添加路由排除，避免 TUN 冲突。
  * 仅在 config.tun 已存在时修补，不改变 GUI 中的 TUN 启用开关状态。
  */
-const patchTunForCampusRdp = (config) => {
+const patchTunConfig = (config) => {
     if (!config || !config.tun || typeof config.tun !== 'object') {
         return;
     }
 
-    // 关闭严格路由，避免 Windows 强主机模型下入站远程连接回包异常
+    // 关闭严格路由，避免部分设备回程流量异常
     config.tun['strict-route'] = false;
 
     const excludeCidrs = [
@@ -330,8 +330,6 @@ const patchTunForCampusRdp = (config) => {
         '100.64.0.0/10',
         'fc00::/7',
         'fe80::/10'
-        // 若 ipconfig 显示南大分配了非上述私网段的教育网 IPv4 或 IPv6 前缀，
-        // 可将对应网段（如 'xxx.xxx.0.0/16' 或 '2001:da8:xxxx::/48'）追加在这里
     ];
 
     const existing = Array.isArray(config.tun['route-exclude-address'])
@@ -370,17 +368,10 @@ const foreignNameservers = [
 const Sub = {
 
     /* --------------------------------------------------------
-     * 家用
+     * 默认
      * --------------------------------------------------------
      */
-    '家用': {},
-
-
-    /* --------------------------------------------------------
-     * 公司用
-     * --------------------------------------------------------
-     */
-    '公司用': {
+    '默认': {
 
         /* ====================================================
          * DNS
@@ -419,8 +410,6 @@ const Sub = {
                 '+.lan',
                 '+.local',
 
-                // 南京大学校园网
-                '+.nju.edu.cn',
 
                 // Windows 网络出现小地球图标
                 '+.msftconnecttest.com',
@@ -730,121 +719,6 @@ const Sub = {
          * MATCH 必须放在最后。
          */
         'rules': [
-
-            /* --------------------------------------------
-             * 墙外规则
-             * --------------------------------------------
-             */
-
-            'DOMAIN-SUFFIX,onedrive.com,🚀 节点选择',
-
-            'DOMAIN-SUFFIX,onedrive.live.com,🚀 节点选择',
-
-            'DOMAIN-SUFFIX,dl.google.com,🚀 节点选择',
-
-            'DOMAIN-SUFFIX,github.com,🚀 节点选择',
-
-            'DOMAIN-SUFFIX,githubusercontent.com,🚀 节点选择',
-
-            'DOMAIN-SUFFIX,mypikpak.com,🚀 节点选择',
-
-            'DOMAIN-SUFFIX,pikpak.com,🚀 节点选择',
-
-            'DOMAIN-SUFFIX,cloudflare.com,🚀 节点选择',
-
-            'DOMAIN-SUFFIX,pikpakdrive.com,🚀 节点选择',
-
-            'DOMAIN-SUFFIX,v2rayse.com,🚀 节点选择',
-
-            'DOMAIN-SUFFIX,gstatic.com,🚀 节点选择',
-            'DOMAIN-SUFFIX,googleapis.com,🚀 节点选择',
-
-            'DOMAIN,app.cloudlion.me,🚀 节点选择',
-
-            'DOMAIN-SUFFIX,xvideos.com,🚀 节点选择',
-
-            'DOMAIN-SUFFIX,recaptcha.net,🚀 节点选择',
-
-
-            'DOMAIN-SUFFIX,cdn-mineru.openxlab.org.cn,🎯 全球直连',
-
-            'DOMAIN-SUFFIX,mineru.net,🎯 全球直连',
-
-            /* --------------------------------------------
-             * 直连规则
-             * --------------------------------------------
-             */
-
-            'DOMAIN-SUFFIX,hybgzs.com,🎯 全球直连',
-            'DOMAIN,api2.futureppo.top,🎯 全球直连',
-
-            'DOMAIN-SUFFIX,dash.cloudflare.com,🎯 全球直连',
-
-            'DOMAIN-SUFFIX,www.sheapi.top,🎯 全球直连',
-
-            'DOMAIN-SUFFIX,api.astrdark.cyou,🎯 全球直连',
-
-            'DOMAIN-SUFFIX,discovery.intern-ai.org.cn,🎯 全球直连',
-
-            'DOMAIN-SUFFIX,elysia.h-e.top,🎯 全球直连',
-
-            'DOMAIN-SUFFIX,superapi.buzz,🎯 全球直连',
-
-
-            /* --------------------------------------------
-             * Process
-             * --------------------------------------------
-             */
-
-            'PROCESS-NAME,Reqable.exe,🎯 全球直连',
-
-            'PROCESS-NAME,wemeetapp.exe,🎯 全球直连',
-
-            'PROCESS-NAME,Overwatch.exe,🎯 全球直连',
-
-            'PROCESS-NAME,GameViewer.exe,🎯 全球直连',
-
-            'PROCESS-NAME,Jantama_MahjongSoul.exe,🎯 全球直连',
-
-            'PROCESS-NAME,PhoneExperienceHost.exe,🎯 全球直连',
-
-
-            /* --------------------------------------------
-             * 科研 / 学术
-             * --------------------------------------------
-             */
-
-            'DOMAIN-SUFFIX,runanytime.hxi.me,🎯 全球直连',
-
-            'DOMAIN-SUFFIX,science.org,🚀 节点选择',
-
-            'DOMAIN-SUFFIX,wiley.scienceconnect.io,🎯 全球直连',
-
-            'DOMAIN-SUFFIX,onlinelibrary.wiley.com,🎯 全球直连',
-
-            'DOMAIN-SUFFIX,reaxys.com,🎯 全球直连',
-
-            'DOMAIN-SUFFIX,cnki.net,🎯 全球直连',
-
-            'DOMAIN,pubmed.ncbi.nlm.nih.gov,🎯 全球直连',
-
-            'DOMAIN-SUFFIX,sciencedirect.com,🎯 全球直连',
-
-
-            'DOMAIN-SUFFIX,nju.edu.cn,🎯 全球直连',
-
-            'DOMAIN-SUFFIX,nature.com,🎯 全球直连',
-
-            'DOMAIN-SUFFIX,apikey.casa,🎯 全球直连',
-
-            'DOMAIN,pubs.rsc.org,🎯 全球直连',
-
-            'DOMAIN,pubs.acs.org,🎯 全球直连',
-
-            'DOMAIN-SUFFIX,webofscience.com,🎯 全球直连',
-
-            'DOMAIN-SUFFIX,webofknowledge.com,🎯 全球直连',
-
 
             /* --------------------------------------------
              * 国内规则集
@@ -1370,106 +1244,36 @@ const Sub = {
 const Extra = {
 
     /* --------------------------------------------------------
-     * 家用
+     * 默认
      * --------------------------------------------------------
      */
-    '家用': {
-
-        preExtra: [],
-
-        appExtra: []
-    },
-
-
-    /* --------------------------------------------------------
-     * 公司用
-     * --------------------------------------------------------
-     */
-    '公司用': {
+    '默认': {
 
         preExtra: [
-
-            /* --------------------------------------------
-             * Rules（最高优先级前置规则）
-             * --------------------------------------------
-             */
             [
                 'rules',
                 [
-                    // 校园网 / 局域网常见私网段提前直连
                     'IP-CIDR,10.0.0.0/8,DIRECT,no-resolve',
                     'IP-CIDR,172.16.0.0/12,DIRECT,no-resolve',
                     'IP-CIDR,192.168.0.0/16,DIRECT,no-resolve',
-                    'IP-CIDR,100.64.0.0/10,DIRECT,no-resolve',
-
-                    // 若后续改用 Apollo/Sunshine 或 RustDesk，取消下面注释即可：
-                    'PROCESS-NAME,crossdesk.exe,DIRECT',
-                    'PROCESS-NAME,kuku-remote-app.exe,DIRECT',
-                    'SRC-PORT,52888,DIRECT',
-                    'DST-PORT,52888,DIRECT',
+                    'IP-CIDR,100.64.0.0/10,DIRECT,no-resolve'
                 ]
             ],
-
-
-            /* --------------------------------------------
-             * Reqable 节点
-             * --------------------------------------------
-             */
-            [
-                'proxies',
-                [
-                    {
-                        name: 'Reqable',
-
-                        type: 'http',
-
-                        server: '127.0.0.1',
-
-                        port: 9000
-                    }
-                ]
-            ],
-
-
-            /* --------------------------------------------
-             * Rule Providers
-             * --------------------------------------------
-             *
-             * 对象型字段，现在 prepend 已支持。
-             */
             [
                 'rule-providers',
                 {}
             ]
         ],
 
-
         appExtra: [
-
-            /* --------------------------------------------
-             * Rules
-             * --------------------------------------------
-             */
             [
                 'rules',
                 []
             ],
-
-
-            /* --------------------------------------------
-             * Proxies
-             * --------------------------------------------
-             */
             [
                 'proxies',
                 []
             ],
-
-
-            /* --------------------------------------------
-             * Rule Providers
-             * --------------------------------------------
-             */
             [
                 'rule-providers',
                 {}
@@ -1488,14 +1292,14 @@ const Extra = {
 function main(config, profileName) {
 
     /*
-     * 对所有订阅使用“公司用”配置。
+     * 对所有订阅使用默认通用配置。
      *
      * /^.*$/：
      * 匹配所有配置文件名称。
      */
     addConfig(
         /^.*$/,
-        '公司用',
+        '默认',
         config,
         profileName
     );
@@ -1521,9 +1325,9 @@ function main(config, profileName) {
 
 
     /*
-     * 修补 TUN 模式路由，防止劫持校园网直连与 RDP 3389 回包。
+     * 修补 TUN 路由排除，保留常见直连网段。
      */
-    patchTunForCampusRdp(config);
+    patchTunConfig(config);
 
 
     /*
