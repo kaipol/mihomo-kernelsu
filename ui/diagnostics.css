@@ -1,0 +1,105 @@
+/* 请求与属地页局部样式，复用面板亮暗主题变量。 */
+.mfw-diag, .mfw-geo { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.mfw-diag[hidden], .mfw-geo[hidden] { display: none !important; }
+.mfw-diag .mfw-card, .mfw-geo .mfw-card {
+  background: var(--surface); border: 1px solid var(--outline);
+  border-radius: 24px; box-shadow: var(--shadow-1); padding: 20px; min-width: 0;
+}
+.mfw-diag .mfw-card-head, .mfw-geo .mfw-card-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; margin-bottom: 14px; flex-wrap: wrap;
+}
+.mfw-diag .mfw-card-head h3, .mfw-geo .mfw-card-head h3 { margin: 0; font-size: 16.5px; font-weight: 700; }
+.mfw-diag .mfw-tools { display: flex; gap: 8px; flex-wrap: wrap; }
+.mfw-diag .mfw-btn-sm, .mfw-geo .mfw-btn-sm { min-height: 38px; padding: 0 14px; font-size: 13px; }
+.mfw-diag .mfw-danger-ghost { color: var(--danger); }
+.mfw-diag .mfw-danger-ghost:hover:not(:disabled) { background: var(--danger-container); }
+.mfw-diag .mfw-hint, .mfw-geo .mfw-hint {
+  font-size: 12.5px; line-height: 1.6; color: var(--on-surface-variant); margin: 6px 2px 0;
+}
+.mfw-geo .mfw-error { font-size: 13px; color: var(--danger); font-weight: 500; margin: 10px 2px 0; }
+.mfw-diag .mfw-empty { font-size: 13.5px; color: var(--on-surface-variant); padding: 18px 8px; text-align: center; margin: 0; }
+.mfw-diag .mfw-more { text-align: center; padding: 8px 0 2px; }
+.mfw-diag .mono, .mfw-geo .mono { font-family: var(--font-mono, ui-monospace, monospace); }
+
+.mfw-diag .mfw-input, .mfw-geo .mfw-input {
+  box-sizing: border-box; width: 100%; min-height: 52px; padding: 0 16px;
+  border-radius: 16px; border: 1.5px solid var(--outline);
+  background: var(--surface); color: var(--on-surface); font-size: 14px;
+  transition: border-color 0.18s, box-shadow 0.18s;
+}
+.mfw-diag .mfw-input::placeholder, .mfw-geo .mfw-input::placeholder { color: var(--on-surface-variant); }
+.mfw-diag .mfw-input:focus, .mfw-geo .mfw-input:focus {
+  outline: none; border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent);
+}
+.mfw-diag .mfw-log-search { display: flex; gap: 10px; margin-top: 14px; }
+.mfw-diag .mfw-log-search input { flex: 1; min-width: 0; }
+.mfw-diag .mfw-log-filter { flex: 0 0 100px; width: 100px; }
+
+/* 日志始终保留时间、级别与类型，窄屏把正文移到下一行。 */
+.mfw-diag .mfw-log-list {
+  margin-top: 10px; border: 1px solid var(--outline); border-radius: 18px;
+  background: var(--code-bg); max-height: 480px; overflow-y: auto; padding: 6px 0;
+}
+.mfw-diag .mfw-log-row {
+  display: grid; grid-template-columns: auto 62px 64px minmax(0, 1fr); align-items: start; gap: 10px;
+  padding: 8px 14px; border-bottom: 1px solid var(--outline); font-size: 12.5px; line-height: 1.55;
+}
+.mfw-diag .mfw-log-row:last-child { border-bottom: 0; }
+.mfw-diag .mfw-log-row.err { background: var(--danger-container); }
+.mfw-diag .mfw-log-row.warn { background: var(--warn-container); }
+.mfw-diag .mfw-log-time { color: var(--on-surface-variant); font-variant-numeric: tabular-nums; padding-top: 2px; white-space: nowrap; }
+.mfw-diag .mfw-log-level, .mfw-diag .mfw-log-kind {
+  box-sizing: border-box; text-align: center; font-size: 10.5px; font-weight: 800;
+  padding: 2.5px 5px; border-radius: 8px; white-space: nowrap;
+  background: var(--surface-2); color: var(--on-surface-variant); border: 1px solid var(--outline);
+}
+.mfw-diag .mfw-log-level.lv-error, .mfw-diag .mfw-log-level.lv-fatal,
+.mfw-diag .mfw-log-level.lv-panic, .mfw-diag .mfw-log-kind.kind-dial {
+  background: var(--bad-bg); color: var(--bad-text); border-color: transparent;
+}
+.mfw-diag .mfw-log-level.lv-warning { background: var(--warn-bg); color: var(--warn-text); border-color: transparent; }
+.mfw-diag .mfw-log-level.lv-info, .mfw-diag .mfw-log-kind.kind-route {
+  background: var(--primary-container); color: var(--on-primary-container); border-color: transparent;
+}
+.mfw-diag .mfw-log-text { min-width: 0; color: var(--code-text); overflow-wrap: anywhere; white-space: pre-wrap; }
+
+/* 离线属地表单与结果。 */
+.mfw-geo .mfw-ip-form { display: flex; gap: 10px; align-items: stretch; }
+.mfw-geo .mfw-ip-form .mfw-input { flex: 1; min-width: 0; }
+.mfw-geo .mfw-query-btn { flex: none; min-height: 52px; padding: 0 20px; }
+.mfw-geo .mfw-ip-result { margin-top: 16px; overflow-wrap: anywhere; }
+.mfw-geo .mfw-geo-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.mfw-geo .mfw-geo-ip { font-size: 19px; font-weight: 800; overflow-wrap: anywhere; }
+.mfw-geo .mfw-chip {
+  display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; line-height: 1.5; white-space: nowrap;
+  background: var(--surface-2); color: var(--on-surface-variant); border: 1px solid var(--outline);
+}
+.mfw-geo .mfw-chip.primary { background: var(--primary-container); color: var(--on-primary-container); border-color: transparent; }
+.mfw-geo .mfw-geo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.mfw-geo .mfw-kv { background: var(--surface-2); border-radius: 16px; padding: 11px 14px; min-width: 0; }
+.mfw-geo .mfw-k { font-size: 12px; color: var(--on-surface-variant); font-weight: 600; }
+.mfw-geo .mfw-v { font-size: 14.5px; font-weight: 700; margin-top: 2px; overflow-wrap: anywhere; }
+
+@media (max-width: 760px) {
+  .mfw-diag .mfw-card, .mfw-geo .mfw-card { padding: 18px 16px; border-radius: 22px; }
+  .mfw-diag .mfw-log-list { max-height: 380px; }
+  .mfw-diag .mfw-log-row { grid-template-columns: auto auto 1fr; gap: 7px; padding: 8px 10px; }
+  .mfw-diag .mfw-log-level, .mfw-diag .mfw-log-kind { justify-self: start; }
+  .mfw-diag .mfw-log-text { grid-column: 1 / -1; }
+  .mfw-geo .mfw-geo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  .mfw-geo .mfw-ip-form { flex-wrap: wrap; }
+  .mfw-geo .mfw-ip-form .mfw-input { flex-basis: 100%; }
+  .mfw-geo .mfw-query-btn { width: 100%; }
+  .mfw-geo .mfw-geo-grid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mfw-diag *, .mfw-diag *::before, .mfw-diag *::after,
+  .mfw-geo *, .mfw-geo *::before, .mfw-geo *::after {
+    animation-duration: 0.01ms !important; transition-duration: 0.01ms !important;
+  }
+}

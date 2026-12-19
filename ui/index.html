@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src http://127.0.0.1:9090 http://127.0.0.1:9091; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fff8f6">
+<title>Mihomo 面板</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=127">
+<link rel="stylesheet" href="apps.css">
+<link rel="stylesheet" href="diagnostics.css?v=127">
+<link rel="stylesheet" href="controls.css?v=127">
+<link rel="stylesheet" href="redesign.css?v=126">
+<link rel="stylesheet" href="basic.css?v=127">
+<link rel="stylesheet" href="catalog.css?v=1215">
+</head>
+<body>
+
+<!-- ============ 解锁页 ============ -->
+<section id="unlockScreen" class="unlock-screen">
+  <div class="unlock-card" id="unlockCard">
+    <div class="unlock-theme-row">
+      <button type="button" class="btn-icon" data-action="toggle-theme" aria-label="切换亮暗主题"></button>
+    </div>
+    <div class="unlock-brand">
+      <span data-logo aria-hidden="true"></span>
+      <div class="brand-name">Mihomo 面板</div>
+      <div class="brand-sub">KernelSU / Magisk 模块管理</div>
+    </div>
+    <form id="unlockForm" class="unlock-form" novalidate>
+      <div class="field">
+        <label for="unlockKey">管理密钥</label>
+        <div class="input-wrap">
+          <svg class="icon lead" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10" rx="3"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.3" r="1.6" fill="currentColor" stroke="none"/></svg>
+          <input id="unlockKey" class="input has-lead has-trail" type="password" autocomplete="current-password" placeholder="请输入管理密钥" spellcheck="false">
+          <button type="button" class="btn-icon unlock-eye" id="unlockEye" aria-label="显示密钥"></button>
+        </div>
+      </div>
+      <p id="unlockError" class="error-text-inline" role="alert" hidden></p>
+      <button type="submit" class="btn btn-primary unlock-submit" id="unlockSubmit">
+        <span class="btn-label">解锁</span>
+      </button>
+    </form>
+    <div class="unlock-tip">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.6" fill="currentColor"/></svg>
+      <span>打开 <b>KernelSU</b> 或 <b>Magisk</b>，进入本模块，点<b>「操作」</b>查看管理密钥。密钥仅保存在当前页面会话（sessionStorage），不会写入地址栏。</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 主界面 ============ -->
+<div id="app" class="shell" hidden>
+  <aside class="sidebar" aria-label="侧边导航">
+    <div class="brand">
+      <span data-logo aria-hidden="true"></span>
+      <div class="brand-texts">
+        <div class="brand-name">Mihomo</div>
+        <div class="brand-sub">代理控制面板</div>
+      </div>
+    </div>
+    <nav class="side-nav" data-nav></nav>
+    <div class="sidebar-foot">
+      <div class="side-status"><span class="status-dot" id="sideDot"></span><span class="side-status-text" id="sideStatusText">未连接</span></div>
+      <div class="side-tools">
+        <button type="button" class="btn-icon" data-action="refresh-main" aria-label="刷新当前页面" title="刷新当前页面"></button>
+        <button type="button" class="btn-icon" data-action="toggle-theme" aria-label="切换亮暗主题" title="切换亮暗主题"></button>
+        <button type="button" class="btn-icon danger" data-action="lock" aria-label="退出管理" title="退出管理"></button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="mobile-topbar">
+      <span data-logo aria-hidden="true"></span>
+      <div>
+        <div class="brand-name">Mihomo 面板</div>
+      </div>
+      <span class="spacer"></span>
+      <span class="status-dot" id="topDot" title="连接状态"></span>
+      <button type="button" class="btn-icon" data-action="refresh-main" aria-label="刷新当前页面"></button>
+      <button type="button" class="btn-icon" data-action="toggle-theme" aria-label="切换亮暗主题"></button>
+    </div>
+
+    <div class="main-inner">
+      <!-- ===== 仪表盘 ===== -->
+      <section class="page" data-page="dashboard" aria-label="仪表盘">
+        <div class="page-head dash-head">
+          <div><h2>仪表盘</h2></div>
+          <div class="page-actions">
+            <span id="dashboardHealth" class="dash-health" aria-label="透明代理状态"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg></span>
+            <button type="button" class="btn-icon dash-edit" data-action="dashboard-edit" aria-label="管理订阅" title="管理订阅"></button>
+          </div>
+        </div>
+        <div data-alert-region></div>
+        <div id="dashboardBody" class="dashboardBody"></div>
+      </section>
+
+      <!-- ===== 代理 ===== -->
+      <section class="page catalog-page" data-page="proxies" aria-label="代理" hidden>
+        <div class="catalog-head">
+          <h2>代理</h2>
+          <button type="button" class="btn-icon" data-action="proxy-search" aria-controls="proxySearchBox" aria-expanded="false" aria-label="搜索节点"></button>
+          <button type="button" class="btn-icon" data-action="proxy-locate" aria-label="定位当前节点"></button>
+          <button type="button" class="btn-icon" data-action="proxy-options" aria-label="代理选项"></button>
+        </div>
+        <div class="toolbar" id="proxySearchBox" hidden>
+          <input id="proxySearch" class="input" type="search" placeholder="搜索节点或策略组" aria-label="搜索节点或策略组">
+        </div>
+        <div data-alert-region></div>
+        <div id="proxiesBody"></div>
+      </section>
+
+      <!-- ===== 配置 ===== -->
+      <section class="page catalog-page" data-page="profiles" aria-label="配置" hidden>
+        <div class="catalog-head">
+          <h2>配置</h2>
+          <button type="button" class="btn-icon" data-action="profiles-update" aria-label="更新在线订阅"></button>
+          <button type="button" class="btn-icon" data-action="profiles-options" aria-label="配置排序与备份"></button>
+        </div>
+        <div data-alert-region></div>
+        <div id="profilesBody"></div>
+      </section>
+
+      <!-- ===== 脚本与规则 ===== -->
+      <section class="page" data-page="script" aria-label="脚本与规则" hidden>
+        <div class="tool-child-head script-page-head">
+          <button type="button" class="btn-icon" data-action="goto-tools" aria-label="返回工具"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+          <div><h2>脚本与规则</h2></div>
+        </div>
+        <div data-alert-region></div>
+        <div id="scriptBody"></div>
+        <h3 class="section-title section-gap">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          规则条目
+          <span class="chip" id="rulesCountChip" hidden></span>
+        </h3>
+        <div class="toolbar">
+          <div class="field search-wrap" style="gap:0">
+            <div class="input-wrap">
+              <svg class="icon lead" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-3.8-3.8"/></svg>
+              <input id="ruleSearch" class="input has-lead" type="search" placeholder="搜索规则类型、内容或指向" aria-label="搜索规则">
+            </div>
+          </div>
+          <button type="button" class="btn btn-outline" data-action="rules-refresh"></button>
+        </div>
+        <h3 class="section-title section-gap rule-provider-heading">脚本规则集 <span class="chip" id="ruleProvidersCount" hidden></span></h3>
+        <div id="ruleProvidersBody"></div>
+        <div id="rulesBody"></div>
+      </section>
+
+      <!-- ===== 工具与设置 ===== -->
+      <section class="page" data-page="settings" aria-label="工具" hidden>
+        <div class="page-head tools-page-head">
+          <div>
+            <h2>工具</h2>
+            <p class="page-sub">请求、连接、资源与模块设置</p>
+          </div>
+        </div>
+        <div data-alert-region></div>
+
+        <div id="toolsHome" data-subpage="tools" class="tools-home">
+          <h3 class="tool-section-label">更多</h3>
+          <div class="tool-list card">
+            <button type="button" class="tool-row" data-panel-link="diagnostics">
+              <span class="tool-row-ico"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h5M8 16h8"/></svg></span>
+              <span><strong>请求</strong><small>查看分流规则、出站策略和请求错误</small></span><span class="tool-arrow">›</span>
+            </button>
+            <button type="button" class="tool-row" data-panel-link="live">
+              <span class="tool-row-ico"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8h3v3H8zM13 8h3M13 12h3M8 13h3v3H8z"/></svg></span>
+              <span><strong>连接</strong><small>查看当前 TCP / UDP 连接数据</small></span><span class="tool-arrow">›</span>
+            </button>
+            <button type="button" class="tool-row" data-panel-link="geo">
+              <span class="tool-row-ico"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18Z"/></svg></span>
+              <span><strong>IP 属地</strong><small>在本机离线查询 IPv4 或 IPv6 地址</small></span><span class="tool-arrow">›</span>
+            </button>
+            <button type="button" class="tool-row" data-panel-link="resources">
+              <span class="tool-row-ico"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v4H4zM4 11h16v4H4zM4 17h16v2H4z"/><path d="M7 7h.01M7 13h.01M7 18h.01"/></svg></span>
+              <span><strong>资源</strong><small>更新 Mihomo 内核与查看运行版本</small></span><span class="tool-arrow">›</span>
+            </button>
+          </div>
+
+          <h3 class="tool-section-label tool-section-gap">设置</h3>
+          <div class="tool-list card">
+            <button type="button" class="tool-row" data-panel-link="basic">
+              <span class="tool-row-ico"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h4m4 0h8M4 12h9m4 0h3M4 18h2m4 0h10"/><circle cx="10" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></span>
+              <span><strong>基本配置</strong><small>端口、Hosts、DNS 与内核运行选项</small></span><span class="tool-arrow">›</span>
+            </button>
+            <button type="button" class="tool-row" data-panel-link="language">
+              <span class="tool-row-ico"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.6 3.6 5.7 3.6 9s-1.2 6.4-3.6 9c-2.4-2.6-3.6-5.7-3.6-9S9.6 5.6 12 3z"/></svg></span>
+              <span><strong>语言</strong><small>中文（简体）</small></span><span class="tool-arrow">›</span>
+            </button>
+            <button type="button" class="tool-row" data-panel-link="theme">
+              <span class="tool-row-ico"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9c0-.6-.5-1-1.1-1H17a3 3 0 0 1-3-3V4.1C14 3.5 13.1 3 12 3z"/><circle cx="7.5" cy="10" r=".8"/><circle cx="10" cy="6.8" r=".8"/></svg></span>
+              <span><strong>主题</strong><small>调整浅色、深色与跟随系统</small></span><span class="tool-arrow">›</span>
+            </button>
+            <button type="button" class="tool-row" data-panel-link="backup">
+              <span class="tool-row-ico"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7a6 6 0 0 1 10.5 3.8"/><path d="m17 4 .5 6-6-.5"/><path d="M17 17a6 6 0 0 1-10.5-3.8"/><path d="m7 20-.5-6 6 .5"/></svg></span>
+              <span><strong>备份与恢复</strong><small>通过 WebDAV 或文件同步数据</small></span><span class="tool-arrow">›</span>
+            </button>
+            <button type="button" class="tool-row" data-panel-link="network">
+              <span class="tool-row-ico"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.2-7 10-4-1.8-7-5.4-7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg></span>
+              <span><strong>TUN 接管</strong><small>查看 TUN-only 状态与会话管理</small></span><span class="tool-arrow">›</span>
+            </button>
+            <button type="button" class="tool-row" data-panel-link="apps">
+              <span class="tool-row-ico"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
+              <span><strong>访问控制</strong><small>配置应用是否使用代理</small></span><span class="tool-arrow">›</span>
+            </button>
+            <button type="button" class="tool-row" data-action="goto-script">
+              <span class="tool-row-ico"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg></span>
+              <span><strong>脚本与规则</strong><small>编辑覆写脚本与查看当前规则</small></span><span class="tool-arrow">›</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="tool-child-head" data-tool-child-head hidden>
+          <button type="button" class="btn-icon" data-panel-link="tools" aria-label="返回工具"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+          <div><h2 id="toolChildTitle">工具</h2><p id="toolChildSub" class="page-sub"></p></div>
+        </div>
+        <div id="basicBody" data-subpage="basic" hidden>
+          <p id="basicError" role="alert" class="error-text-inline" hidden></p>
+          <div id="basicList"></div>
+          <div class="basic-actions" hidden>
+            <button type="button" id="basicReset" class="btn btn-ghost">恢复默认</button>
+            <button type="button" id="basicUndo" class="btn btn-ghost">撤销</button>
+            <button type="button" id="basicSave" class="btn btn-primary" disabled>保存并应用</button>
+          </div>
+        </div>
+        <div id="appsBody" data-subpage="apps" hidden></div>
+        <div id="diagnosticsBody" data-subpage="diagnostics" hidden></div>
+        <div id="geoBody" data-subpage="geo" hidden></div>
+        <div id="connectionsBody" data-subpage="live" hidden>
+          <div class="toolbar">
+            <button type="button" class="btn btn-outline" data-action="connections-refresh"></button>
+            <div class="field search-wrap" style="gap:0">
+              <div class="input-wrap">
+                <svg class="icon lead" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-3.8-3.8"/></svg>
+                <input id="connSearch" class="input has-lead" type="search" placeholder="搜索域名、进程、TCP/UDP" aria-label="搜索连接">
+              </div>
+            </div>
+            <button type="button" class="btn btn-danger" data-action="connections-close-all"></button>
+          </div>
+          <div class="conn-stats" id="connectionsStats"></div>
+          <div id="connectionsError" hidden></div>
+          <div class="card conn-list-card" id="connectionsList"></div>
+        </div>
+
+        <div id="resourcesBody" data-subpage="resources" hidden>
+          <section class="card core-update-card" aria-label="Mihomo 内核更新">
+            <div class="card-head"><h3><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3"/><rect x="9.5" y="9.5" width="5" height="5" rx="1.2"/><path d="M9 5V3M15 5V3M9 21v-2M15 21v-2M5 9H3M5 15H3M21 9h-2M21 15h-2"/></svg> Mihomo 内核</h3><span id="coreUpdateChip" class="chip">未检查</span></div>
+            <div class="core-version-grid"><div><span>当前运行</span><strong id="coreCurrentVersion">读取中…</strong></div><div><span>官方最新</span><strong id="coreLatestVersion">尚未检查</strong></div></div>
+            <p id="coreUpdateHint" class="setting-desc">仅从 MetaCubeX 官方 GitHub 获取 Android arm64 发行版；安装前会校验 SHA-256，并在启动失败时回滚。</p>
+            <div class="field core-digest-field"><label for="coreSha256">SHA-256（官方 API 未提供时手动填写）</label><input id="coreSha256" class="input mono" maxlength="64" placeholder="64 位十六进制摘要" spellcheck="false" autocomplete="off"></div>
+            <div class="core-update-actions"><button type="button" class="btn btn-outline" data-action="core-check">检查更新</button><button type="button" class="btn btn-primary" data-action="core-update" disabled>下载并更新</button></div>
+          </section>
+          <section class="card"><div class="card-head"><h3><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/></svg>模块说明</h3></div><p class="setting-desc" style="margin:0">更新只替换 data 目录中的运行覆盖内核，不改动安装包内的原始文件；通过管理器升级模块后仍可恢复为随包版本。</p></section>
+        </div>
+        <div data-subpage="language" hidden>
+          <section class="card"><div class="card-head"><h3>语言</h3><span class="chip accent">当前</span></div><div class="seg tool-choice"><button type="button" class="active" disabled>简体中文</button><button type="button" disabled>English</button></div><p class="setting-desc">当前版本的模块管理接口与说明使用简体中文。</p></section>
+        </div>
+        <div data-subpage="theme" hidden>
+          <section class="card"><div class="card-head"><h3>主题</h3></div><div class="seg tool-choice" id="themeChoices"><button type="button" data-theme-choice="light">浅色</button><button type="button" data-theme-choice="dark">深色</button><button type="button" data-theme-choice="system">跟随系统</button></div><p class="setting-desc">主题只保存在当前浏览器，不会写入 Android 系统设置。</p></section>
+        </div>
+        <div data-subpage="backup" hidden>
+          <section class="card"><div class="card-head"><h3><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7a6 6 0 0 1 10.5 3.8"/><path d="m17 4 .5 6-6-.5"/><path d="M17 17a6 6 0 0 1-10.5-3.8"/><path d="m7 20-.5-6 6 .5"/></svg>备份与恢复</h3></div><p class="setting-desc">本地加密文件与 WebDAV 同步均使用浏览器 AES-GCM 加密；WebDAV 口令只在本次操作中发送到本机 CGI，不保存。</p><button type="button" class="btn btn-primary" data-backup-open>打开备份与恢复</button></section>
+        </div>
+        <div data-subpage="network">
+          <div class="settings-grid">
+            <div class="card">
+              <div class="card-head"><h3><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.2-7 10-4-1.8-7-5.4-7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg>TUN 接管</h3><span class="chip" id="tproxyChip" hidden></span></div>
+              <div id="tproxyBody"></div>
+              <div class="outbound-test">
+                <button type="button" class="btn btn-outline" data-action="outbound-check">检查连接</button>
+                <span id="outboundResult" class="setting-desc" role="status" aria-live="polite">检查测试域名经过当前规则的代理出站，不会更改 TUN 接管状态或节点选择。</span>
+              </div>
+            </div>
+            <div class="card"><div class="card-head"><h3>会话管理</h3></div><div class="setting-row preference-row"><svg class="icon preference-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 8l-4 4 4 4M6 12h11"/></svg><div class="grow"><div class="setting-title">退出管理</div><p class="setting-desc">清除本页会话中的管理密钥并立即锁定面板。内核与当前配置不受影响。</p></div><button type="button" class="btn btn-danger" data-action="lock"></button></div></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <button id="profileAddFab" class="catalog-fab" type="button" data-action="profile-add" aria-label="添加配置" hidden></button>
+  <button id="proxyDelayFab" class="catalog-fab" type="button" data-action="proxy-test" aria-label="延迟测试" hidden></button>
+  <nav class="bottom-nav" data-nav aria-label="底部导航"></nav>
+</div>
+
+<!-- ============ 对话框 ============ -->
+<dialog id="addProfileDialog" aria-labelledby="addProfileTitle">
+  <h3 class="dlg-title" id="addProfileTitle"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span id="addProfileHeading">添加订阅</span></h3>
+  <p class="dlg-msg">添加时先下载订阅并校验 YAML 与 Mihomo 配置；失败不会写入订阅列表。编辑订阅源时也会先验证新来源。</p>
+  <form id="addProfileForm" class="dlg-form" method="dialog" novalidate>
+    <div class="field">
+      <span class="field-label" id="addTypeLabel">订阅类型</span>
+      <div class="seg" role="group" aria-labelledby="addTypeLabel">
+        <button type="button" data-add-type="http" class="active">
+          <svg class="icon sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.6 3.6 5.7 3.6 9s-1.2 6.4-3.6 9c-2.4-2.6-3.6-5.7-3.6-9S9.6 5.6 12 3z"/></svg>
+          在线订阅
+        </button>
+        <button type="button" data-add-type="file">
+          <svg class="icon sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/></svg>
+          本地文件
+        </button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="addName">名称</label>
+      <input id="addName" class="input" type="text" placeholder="例如：我的订阅" autocomplete="off" maxlength="80">
+    </div>
+    <div class="field">
+      <label for="addUri" id="addUriLabel">订阅链接</label>
+      <input id="addUri" class="input mono" type="text" placeholder="https://…" autocomplete="off" spellcheck="false">
+      <div id="addFilePickerRow" class="file-picker-row" hidden>
+        <input id="addFileInput" class="sr-only" type="file" accept=".yaml,.yml,application/yaml,text/yaml,text/plain">
+        <button id="addPickFileBtn" type="button" class="btn btn-outline" data-action="add-pick-file">浏览本地 YAML 文件</button>
+        <span id="addFileName" class="file-picker-name">未选择文件</span>
+      </div>
+      <p class="hint-text" id="addUriHint">建议使用 HTTPS 订阅链接；名称留空时自动读取远程订阅名称。</p>
+    </div>
+    <div class="field"><label for="addPeriod">自动更新</label><select class="input" id="addPeriod"></select></div>
+    <p id="addError" class="error-text-inline" role="alert" hidden></p>
+    <div class="dlg-actions">
+      <button type="button" class="btn btn-ghost" data-action="add-cancel">取消</button>
+      <button type="submit" class="btn btn-primary" id="addSubmitBtn">
+        <span class="btn-label" id="addSubmitLabel">下载并添加</span>
+      </button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="periodDialog" aria-labelledby="periodTitle">
+  <h3 class="dlg-title" id="periodTitle">自动更新</h3>
+  <p class="dlg-msg" id="periodName"></p>
+  <form class="dlg-form" id="periodForm">
+    <div class="field"><label for="editPeriod">更新周期</label><select class="input" id="editPeriod"></select></div>
+    <p class="hint-text">面板关闭后仍会检查。当前订阅内容有变化时自动校验并重载；失败时沿用上一次可用配置。</p>
+    <p class="error-text-inline" id="periodError" role="alert" hidden></p>
+    <div class="dlg-actions"><button type="button" class="btn btn-ghost" data-dismiss>取消</button><button class="btn btn-primary" type="submit">保存周期</button></div>
+  </form>
+</dialog>
+<dialog id="backupDialog" aria-labelledby="backupTitle">
+  <h3 class="dlg-title" id="backupTitle">备份与恢复</h3>
+  <div class="seg vault-tabs" role="group" aria-label="备份操作"><button type="button" data-vault="export" class="active">本地导出</button><button type="button" data-vault="import">本地恢复</button><button type="button" data-vault="webdav">WebDAV</button></div>
+  <form class="dlg-form" id="backupForm" autocomplete="off">
+    <div id="exportFields">
+      <p class="dlg-msg">包含已保存的订阅、脚本、分流设置和开关。不含面板密钥、日志或流量历史。</p>
+      <label class="check-line"><input type="checkbox" id="onlyCurrent">仅附带当前订阅缓存，其他订阅保留地址</label>
+    </div>
+    <div id="importFields" hidden>
+      <label class="field">选择本人导出的 .mfwbackup 文件<input type="file" id="restoreFile" accept=".mfwbackup,application/octet-stream"></label>
+      <label class="check-line"><input type="checkbox" id="keepRouting">保留本机的应用名单和分流模式</label>
+    </div>
+    <div id="webdavFields" hidden>
+      <div class="seg webdav-direction" role="group" aria-label="WebDAV 方向"><button type="button" data-webdav-direction="upload" class="active">上传备份</button><button type="button" data-webdav-direction="download">下载恢复</button></div>
+      <div class="field"><label for="webdavUrl">WebDAV 地址</label><input id="webdavUrl" class="input mono" type="url" placeholder="https://dav.example.com/remote.php/dav/files/user" autocomplete="url" spellcheck="false"></div>
+      <div class="field"><label for="webdavUser">用户名</label><input id="webdavUser" class="input" type="text" maxlength="256" autocomplete="username"></div>
+      <div class="field"><label for="webdavPassword">WebDAV 口令</label><input id="webdavPassword" class="input" type="password" maxlength="512" autocomplete="current-password"></div>
+      <div class="field"><label for="webdavFilename">远程文件名</label><input id="webdavFilename" class="input mono" type="text" maxlength="80" value="mihomo.mfwbackup.b64" spellcheck="false"></div>
+      <p class="hint-text">服务器只保存浏览器加密后的 Base64 文件；WebDAV 口令不写入模块数据。请使用 HTTPS 地址。</p>
+    </div>
+    <div class="field"><label for="backupPass">备份口令（至少 8 个字符）</label><input id="backupPass" class="input" type="password" autocomplete="new-password" minlength="8" maxlength="256" required></div>
+    <div class="field" id="repeatField"><label for="backupRepeat">再次输入口令</label><input id="backupRepeat" class="input" type="password" autocomplete="new-password" maxlength="256"></div>
+    <p class="hint-text" id="vaultNote">在当前浏览器使用 AES-GCM 加密。请妥善保存口令，遗失后无法找回。</p>
+    <p class="error-text-inline" id="backupError" role="alert" hidden></p>
+    <div class="dlg-actions"><button type="button" class="btn btn-ghost" data-dismiss>取消</button><button type="submit" class="btn btn-primary" id="vaultSubmit">加密并下载</button></div>
+  </form>
+</dialog>
+<dialog id="confirmDialog" aria-labelledby="confirmTitle">
+  <h3 class="dlg-title" id="confirmTitle">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5 21 20H3z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor"/></svg>
+    确认操作
+  </h3>
+  <p class="dlg-msg" id="confirmMsg"></p>
+  <div class="dlg-actions">
+    <button type="button" class="btn btn-ghost" id="confirmCancel">取消</button>
+    <button type="button" class="btn btn-danger" id="confirmOk">确认</button>
+  </div>
+</dialog>
+
+<dialog id="catalogOptions" aria-labelledby="catalogOptionsTitle">
+  <h3 class="dlg-title" id="catalogOptionsTitle">选项</h3>
+    <p class="dlg-msg" id="catalogHint">可用更多策略组选路；单次测速不更改当前固定选择。</p>
+    <div id="catalogOptionsList" role="menu"></div>
+    <div class="dlg-actions catalog-options-actions">
+      <button type="button" id="catalogClose" class="btn btn-ghost" data-dismiss>关闭</button>
+    </div>
+</dialog>
+<dialog id="basicDialog" aria-labelledby="basicTitle">
+  <form class="dlg-form" id="basicForm" autocomplete="off">
+    <h3 class="dlg-title" id="basicTitle"></h3>
+    <p class="dlg-msg" id="basicHelp"></p>
+    <div id="basicFields"></div>
+    <p class="error-text-inline" id="basicFieldError" role="alert" hidden></p>
+    <div class="dlg-actions">
+      <button type="button" class="btn btn-ghost" data-dismiss>取消</button>
+      <button type="submit" class="btn btn-primary">确定</button>
+    </div>
+  </form>
+</dialog>
+<div class="toast-region" id="toastRegion" aria-live="polite"></div>
+
+<script src="apps.js?v=127"></script>
+<script src="diagnostics.js?v=1210"></script>
+<script src="backup.js?v=127"></script>
+<script src="basic.js?v=1210"></script>
+<script src="controls.js?v=1210"></script>
+<script src="catalog.js?v=1215"></script>
+<script src="app.js?v=1215"></script>
+</body>
+</html>

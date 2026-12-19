@@ -1,0 +1,6 @@
+id=mihomo_flclash_webui
+name=Mihomo FlClash WebUI
+version=v1.2.15
+versionCode=10215
+author=Mihomo FlClash WebUI contributors
+description=ARM64 | KernelSU / Magisk | 应用访问控制、策略组与订阅管理。

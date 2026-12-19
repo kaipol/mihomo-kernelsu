@@ -1,0 +1,60 @@
+/* 设置子页、订阅额度与备份弹窗 */
+.tools-card { display: grid; padding: 5px 20px; align-content: center; }
+.tools-card button { color: var(--on-surface); display:flex; align-items:center; justify-content:space-between; gap:8px; padding:15px 0; font-size:15px; font-weight:650; text-align:left; }
+.tools-card button + button { border-top:1px solid var(--outline); }
+.tools-card button::after { content:'›'; font-size:21px; color:var(--primary); }
+.tools-card button small { margin-top:4px; font-weight:450; display:block; color:var(--on-surface-variant); }
+.tools-card button:hover,.lookup-link:hover { color:var(--primary); }
+.lookup-link { color: var(--primary); font-size:12px; padding:6px 0; overflow-wrap:anywhere; text-align:left; font-variant-numeric:tabular-nums; }
+.period-toggle { display:flex; align-items:center; padding:7px 9px; gap:6px; border-radius:13px; color:var(--primary); background:var(--surface-2); font-size:13px; font-weight:650; min-height:39px; text-align:left; }
+.period-toggle span {flex:1;}
+.period-toggle:hover {background:var(--primary-container);}
+.quota-box { display:grid; gap:5px; min-width:0; font-variant-numeric:tabular-nums; margin:3px 0; }
+.quota-caption { display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 6px; font-size:12px; color:var(--on-surface-variant); }
+.quota-caption strong { color:var(--on-surface); font-size:15px; }
+.quota-box progress { width:100%; min-width:0; border-radius:6px; height:7px; border:0; overflow:hidden; background:var(--surface-3); color:var(--accent); accent-color:var(--accent); }
+.quota-box progress.quota-high {color:var(--danger); accent-color:var(--danger);}
+.quota-box progress::-webkit-progress-bar {background:var(--surface-3);}
+.quota-box progress::-webkit-progress-value {background:currentColor; border-radius:5px;}
+.quota-box progress::-moz-progress-bar {background:currentColor;}
+.quota-note {color:var(--on-surface-variant); display:block; font-size:12px; overflow-wrap:anywhere; line-height:1.55;}
+.urgent { color:var(--danger); }
+.usage-summary { display:flex; align-items:flex-start; gap:20px; }
+.usage-summary h3 { display:flex; gap:8px; align-items:center; margin:0 0 14px; font-size:16px; }
+.usage-summary h3 .icon {color:var(--primary);}
+.usage-local { min-width:0; flex:1.6; }
+.usage-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-bottom:14px; }
+.usage-columns strong { display:block; color:var(--on-surface); font-size:clamp(18px,2.3vw,26px); letter-spacing:-.02em; margin:3px 0; font-variant-numeric:tabular-nums; }
+.usage-provider { flex:1; min-width:0; padding-left:22px; border-left:1px solid var(--outline); }
+.usage-provider .quota-caption strong {font-size:21px;}
+#periodName {overflow-wrap:anywhere;}
+.vault-tabs {margin:18px 0;}
+#backupDialog input[type=file] {display:block;width:100%;min-width:0;margin:8px 0;overflow:hidden;}
+#backupDialog input::file-selector-button {border:0; border-radius:12px; background:var(--primary-container); color:var(--on-primary-container);padding:10px 12px; margin-right:8px;}
+.check-line {display:flex;gap:9px;align-items:flex-start;font-size:13px;color:var(--on-surface);margin:13px 0 0;}
+.check-line input { min-height:18px; min-width:18px; accent-color:var(--primary); margin:0; }
+#backupDialog .dlg-actions,#periodDialog .dlg-actions { margin-top:2px; }
+#backupDialog .hint-text,#periodDialog .hint-text { margin:0; }
+#backupDialog,#periodDialog {max-height:90dvh; overflow:auto;}
+#backupDialog .dlg-msg {line-height:1.65;}
+.settings-grid > .card {min-width:0;}
+.mfw-apps .mfw-filter-seg {max-width:100%;overflow:auto;}
+@media(max-width:760px){
+  .usage-summary {flex-direction:column;gap:16px;}
+  .usage-local,.usage-provider {width:100%;}
+  .usage-provider {border-left:none;border-top:1px solid var(--outline);padding:14px 0 0;}
+  .usage-columns {gap:7px;}
+  .usage-columns small {font-size:11px;}
+  .tools-card {padding:3px 16px;}
+  .mfw-apps .seg button small {display:none;}
+  .mfw-apps .mfw-seg button {padding:0 6px;}
+  .mfw-apps .mfw-filter-seg button {padding:0 10px;}
+  .mfw-apps .mfw-manual-area {width:100%;}
+}
+@media(max-width:420px){
+  .profile-card .quota-caption strong {font-size:13px;}
+  .profile-card .quota-note,.profile-card .quota-caption {font-size:11px;}
+  .period-toggle {gap:3px;font-size:12px;min-height:38px;padding:6px;}
+  .period-toggle .icon {width:15px;height:15px;}
+  .mfw-apps .card-head {flex-wrap:wrap;}
+}
